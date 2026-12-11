@@ -1,10 +1,6 @@
 #!/usr/bin/env python3
-"""Pomocný generátor DML skriptu 3_implementace/3.2_dml.sql.
-
-Generuje deterministická (seed) testovací data tak, aby splňovala všechna
-integritní omezení z DDL skriptu a pokrývala případy pro dotazy D1–D30.
-Spuštění: python3 generuj_dml.py > ../../3_implementace/3.2_dml.sql
-"""
+# generuje 3_implementace/3.2_dml.sql
+# python3 generuj_dml.py > ../../3_implementace/3.2_dml.sql
 import random
 from datetime import datetime, timedelta, date
 
@@ -32,19 +28,10 @@ def sec(t):
 
 
 w("""-- =====================================================================
--- Zápočtový projekt: Informační systém multikina CineMax
--- DML skript pro naplnění tabulek daty (Oracle Database 19c)
---
--- Předpoklady: ve schématu je spuštěn DDL skript 3.1_ddl.sql a tabulky
--- jsou prázdné. Skript spouštějte v SQL Developeru jako skript (F5).
---
--- Hodnoty primárních klíčů se nevyplňují, doplní je výchozí hodnota
--- sloupce ze sekvence s_<tabulka>. Cizí klíče se dohledávají poddotazem
--- podle unikátních hodnot (název, e-mail, sál + začátek), u supertypu
--- obsazení sálu a u rezervace se klíč získá pomocí CURRVAL.
--- Cenu vstupenky a cenu prodeje občerstvení doplňují triggery (PP6, PP8).
--- Číselníky mají alespoň 10 záznamů, ostatní tabulky alespoň 20.
--- Data jsou vygenerována skriptem prilohy/ostatni/generuj_dml.py.
+-- Multikino CineMax - DML skript (Oracle)
+-- Vojtěch Vondráček, ST72591, BDAS1 2026/2027
+-- Spouštět po 3.1_ddl.sql (F5). PK doplňují sekvence, ceny vstupenek
+-- a prodejů doplňují triggery. Vygenerováno skriptem generuj_dml.py.
 -- =====================================================================
 SET DEFINE OFF
 ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY-MM-DD HH24:MI';""")
@@ -109,7 +96,7 @@ F = [
     ("Poslední výstřel", "Last Shot", 2026, 127, 15, date(2026, 9, 1), date(2026, 11, 30), "Hollywood Classic", ["Akční", "Thriller"]),
     ("Cesta domů", None, 2026, 107, 0, date(2026, 9, 1), date(2026, 11, 30), "Pilot Film", ["Drama"]),
     ("Smích a slzy", None, 2026, 99, 12, date(2026, 9, 1), date(2026, 11, 30), "Falcon", ["Komedie", "Drama"]),
-    # filmy bez projekce (nasazení až od prosince) – pro negativní dotazy
+    # filmy bez projekce (pro D2, D9)
     ("Zimní pohádka", None, 2026, 95, 0, date(2026, 12, 18), date(2027, 1, 31), "Bontonfilm", ["Fantasy"]),
     ("Ledová stopa", "Ice Trail", 2026, 121, 15, date(2026, 12, 25), None, "CinemArt", ["Thriller", "Krimi"]),
 ]
@@ -156,7 +143,7 @@ CROSS JOIN (SELECT LEVEL AS rada FROM dual CONNECT BY LEVEL <= {ROWS}) r
 CROSS JOIN (SELECT LEVEL AS cislo FROM dual CONNECT BY LEVEL <= {SEATS}) c;""")
 
 # ------------------------------------------------------------------ ceník
-sec("4. Ceník – historie cen (do 30. 9. 2026 a od 1. 10. 2026)")
+sec("4. Ceník - historie cen (do 30. 9. 2026 a od 1. 10. 2026)")
 base = {"2D": 160, "3D": 200, "IMAX": 260, "4DX": 290, "Dolby Atmos": 190, "IMAX 3D": 290}
 koef = {"Dospělý": 1.0, "Student": 0.8, "Senior": 0.7, "Dítě": 0.65, "Člen klubu": 0.85}
 cenik = {}
@@ -229,7 +216,7 @@ def fest_for(day, film):
 
 
 # ------------------------------------------------------------------ obsazení
-sec("6. Obsazení sálů – projekce (subtyp PROJEKCE)")
+sec("6. Obsazení sálů - projekce (subtyp PROJEKCE)")
 days = [date(2026, 9, 18), date(2026, 9, 19), date(2026, 10, 9), date(2026, 10, 10),
         date(2026, 10, 21), date(2026, 10, 31), date(2026, 11, 6), date(2026, 11, 14),
         date(2026, 11, 20), date(2026, 11, 21)]
@@ -238,7 +225,7 @@ slots = [(13, 0), (16, 30), (20, 0)]
 lang_for = ["CZ", "OT-CZ", "CZ", "OT-CZ", "CZ-SDH", "SK", "OT-EN"]
 playable = [n for n in films if films[n][5] < date(2026, 12, 1)]
 P = []  # (sal, start, end, film, tech, lang, fest)
-must = [  # ručně zvolené projekce pro dotazy D3/D4
+must = [  # projekce pro D3 a D4
     ("Sál 3", datetime(2026, 10, 10, 13, 0), "Vnitřní hlas 3", "3D", "CZ"),
     ("Sál 4", datetime(2026, 11, 21, 13, 0), "Lví srdce", "2D", "CZ"),
     ("Sál 6", datetime(2026, 10, 9, 16, 30), "Poslední léto", "2D", "CZ"),
@@ -278,7 +265,7 @@ for hall, st, f, t, l in P:
       f"(SELECT film_id FROM filmy WHERE nazev = {q(f)}), (SELECT technologie_id FROM technologie WHERE nazev = {q(t)}), "
       f"(SELECT jazykova_verze_id FROM jazykove_verze WHERE kod = {q(l)}), {fs});")
 
-sec("7. Obsazení sálů – pronájmy (subtyp PRONAJEM)")
+sec("7. Obsazení sálů - pronájmy (subtyp PRONAJEM)")
 ucely = ["Firemní promítání pro zaměstnance", "Narozeninová oslava", "Školní projekce", "Prezentace produktu",
          "Soukromá premiéra", "Teambuilding", "Svatební promítání", "Konference", "Herní turnaj na plátně",
          "Vánoční večírek"]
@@ -375,7 +362,7 @@ for k in range(70):
     ticket(pi, em, tarif, kontrola=(k % 6 != 0))
 
 # ------------------------------------------------------------------ občerstvení
-sec("9. Občerstvení – položky, sklady, zásoby a prodeje")
+sec("9. Občerstvení - položky, sklady, zásoby a prodeje")
 POL = [("Popcorn malý", "porce", 89), ("Popcorn střední", "porce", 119), ("Popcorn velký", "porce", 149),
        ("Popcorn karamelový", "porce", 139), ("Nachos se sýrovou omáčkou", "porce", 129),
        ("Coca-Cola 0,5 l", "ks", 69), ("Coca-Cola 0,75 l", "ks", 85), ("Fanta 0,5 l", "ks", 69),

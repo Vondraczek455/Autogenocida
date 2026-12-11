@@ -1,17 +1,8 @@
 -- =====================================================================
--- Zápočtový projekt: Informační systém multikina CineMax
--- DML skript pro naplnění tabulek daty (Oracle Database 19c)
---
--- Předpoklady: ve schématu je spuštěn DDL skript 3.1_ddl.sql a tabulky
--- jsou prázdné. Skript spouštějte v SQL Developeru jako skript (F5).
---
--- Hodnoty primárních klíčů se nevyplňují, doplní je výchozí hodnota
--- sloupce ze sekvence s_<tabulka>. Cizí klíče se dohledávají poddotazem
--- podle unikátních hodnot (název, e-mail, sál + začátek), u supertypu
--- obsazení sálu a u rezervace se klíč získá pomocí CURRVAL.
--- Cenu vstupenky a cenu prodeje občerstvení doplňují triggery (PP6, PP8).
--- Číselníky mají alespoň 10 záznamů, ostatní tabulky alespoň 20.
--- Data jsou vygenerována skriptem prilohy/ostatni/generuj_dml.py.
+-- Multikino CineMax - DML skript (Oracle)
+-- Vojtěch Vondráček, ST72591, BDAS1 2026/2027
+-- Spouštět po 3.1_ddl.sql (F5). PK doplňují sekvence, ceny vstupenek
+-- a prodejů doplňují triggery. Vygenerováno skriptem generuj_dml.py.
 -- =====================================================================
 SET DEFINE OFF
 ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY-MM-DD HH24:MI';
@@ -225,7 +216,7 @@ CROSS JOIN (SELECT LEVEL AS rada FROM dual CONNECT BY LEVEL <= 6) r
 CROSS JOIN (SELECT LEVEL AS cislo FROM dual CONNECT BY LEVEL <= 10) c;
 
 -- ---------------------------------------------------------------------
--- 4. Ceník – historie cen (do 30. 9. 2026 a od 1. 10. 2026)
+-- 4. Ceník - historie cen (do 30. 9. 2026 a od 1. 10. 2026)
 -- ---------------------------------------------------------------------
 INSERT INTO ceny (tarif_id, technologie_id, typ_dne, castka, platnost_od, platnost_do) VALUES ((SELECT tarif_id FROM tarify WHERE nazev = 'Dospělý'), (SELECT technologie_id FROM technologie WHERE nazev = '2D'), 'P', 160, DATE '2026-01-01', DATE '2026-09-30');
 INSERT INTO ceny (tarif_id, technologie_id, typ_dne, castka, platnost_od, platnost_do) VALUES ((SELECT tarif_id FROM tarify WHERE nazev = 'Dospělý'), (SELECT technologie_id FROM technologie WHERE nazev = '2D'), 'P', 170, DATE '2026-10-01', NULL);
@@ -398,7 +389,7 @@ INSERT INTO festivaly (nazev, rocnik, datum_od, datum_do) VALUES ('Zlín Film Fe
 INSERT INTO festivaly (nazev, rocnik, datum_od, datum_do) VALUES ('Animánie', 9, DATE '2026-11-20', DATE '2026-11-22');
 
 -- ---------------------------------------------------------------------
--- 6. Obsazení sálů – projekce (subtyp PROJEKCE)
+-- 6. Obsazení sálů - projekce (subtyp PROJEKCE)
 -- ---------------------------------------------------------------------
 INSERT INTO obsazeni_salu (sal_id, zacatek, konec, typ) VALUES ((SELECT sal_id FROM saly WHERE nazev = 'Sál 3'), TO_DATE('2026-10-10 13:00', 'YYYY-MM-DD HH24:MI'), TO_DATE('2026-10-10 14:58', 'YYYY-MM-DD HH24:MI'), 'P');
 INSERT INTO projekce (obsazeni_id, film_id, technologie_id, jazykova_verze_id, festival_id) VALUES (s_obsazeni_salu.CURRVAL, (SELECT film_id FROM filmy WHERE nazev = 'Vnitřní hlas 3'), (SELECT technologie_id FROM technologie WHERE nazev = '3D'), (SELECT jazykova_verze_id FROM jazykove_verze WHERE kod = 'CZ'), (SELECT festival_id FROM festivaly WHERE nazev = 'Pardubický filmový podzim' AND rocnik = 5));
@@ -486,7 +477,7 @@ INSERT INTO obsazeni_salu (sal_id, zacatek, konec, typ) VALUES ((SELECT sal_id F
 INSERT INTO projekce (obsazeni_id, film_id, technologie_id, jazykova_verze_id, festival_id) VALUES (s_obsazeni_salu.CURRVAL, (SELECT film_id FROM filmy WHERE nazev = 'Paměť oceánu'), (SELECT technologie_id FROM technologie WHERE nazev = 'Dolby Atmos'), (SELECT jazykova_verze_id FROM jazykove_verze WHERE kod = 'OT-EN'), (SELECT festival_id FROM festivaly WHERE nazev = 'Ji.hlava' AND rocnik = 30));
 
 -- ---------------------------------------------------------------------
--- 7. Obsazení sálů – pronájmy (subtyp PRONAJEM)
+-- 7. Obsazení sálů - pronájmy (subtyp PRONAJEM)
 -- ---------------------------------------------------------------------
 INSERT INTO obsazeni_salu (sal_id, zacatek, konec, typ) VALUES ((SELECT sal_id FROM saly WHERE nazev = 'Sál 9'), TO_DATE('2026-09-05 09:00', 'YYYY-MM-DD HH24:MI'), TO_DATE('2026-09-05 13:00', 'YYYY-MM-DD HH24:MI'), 'R');
 INSERT INTO pronajmy (obsazeni_id, zakaznik_id, ucel, pocet_osob, cena) VALUES (s_obsazeni_salu.CURRVAL, (SELECT zakaznik_id FROM zakaznici WHERE email = 'petr.svoboda@email.cz'), 'Firemní promítání pro zaměstnance', 20, 6000);
@@ -724,7 +715,7 @@ INSERT INTO vstupenky (obsazeni_id, sal_id, rada, cislo, tarif_id, rezervace_id,
 INSERT INTO vstupenky (obsazeni_id, sal_id, rada, cislo, tarif_id, rezervace_id, zakaznik_id, cas_prodeje, cas_kontroly) VALUES ((SELECT obsazeni_id FROM obsazeni_salu WHERE sal_id = (SELECT sal_id FROM saly WHERE nazev = 'Sál 6') AND zacatek = TO_DATE('2026-10-31 16:30', 'YYYY-MM-DD HH24:MI')), (SELECT sal_id FROM saly WHERE nazev = 'Sál 6'), 2, 9, (SELECT tarif_id FROM tarify WHERE nazev = 'Člen klubu'), NULL, NULL, TO_DATE('2026-10-30 16:30', 'YYYY-MM-DD HH24:MI'), TO_DATE('2026-10-31 16:15', 'YYYY-MM-DD HH24:MI'));
 
 -- ---------------------------------------------------------------------
--- 9. Občerstvení – položky, sklady, zásoby a prodeje
+-- 9. Občerstvení - položky, sklady, zásoby a prodeje
 -- ---------------------------------------------------------------------
 INSERT INTO polozky (nazev, jednotka, cena) VALUES ('Popcorn malý', 'porce', 89);
 INSERT INTO polozky (nazev, jednotka, cena) VALUES ('Popcorn střední', 'porce', 119);

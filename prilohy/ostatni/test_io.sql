@@ -1,5 +1,4 @@
--- Testy integritních omezení: každý příkaz musí skončit chybou.
--- Spouštět po 3.1_ddl.sql a 3.2_dml.sql; na konci ROLLBACK.
+-- test IO - všechny příkazy by měly spadnout na chybu
 SET DEFINE OFF
 -- IO2: nepovolená přístupnost
 UPDATE filmy SET pristupnost = 13 WHERE nazev = 'Lví srdce';

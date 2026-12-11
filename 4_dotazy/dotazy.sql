@@ -1,10 +1,6 @@
 -- =====================================================================
--- Zápočtový projekt: Informační systém multikina CineMax
--- Výčet SQL dotazů D1–D30 (Oracle Database 19c)
---
--- Formát: Označení dotazu: "Zápis dotazu v přirozeném jazyce", kategorie
--- Předpoklad: spuštěné skripty 3.1_ddl.sql a 3.2_dml.sql.
--- Dotazy D28–D30 mění data, změny se na konci vracejí příkazem ROLLBACK.
+-- Multikino CineMax - dotazy D1-D30
+-- Vojtěch Vondráček, ST72591, BDAS1 2026/2027
 -- =====================================================================
 SET DEFINE OFF
 
@@ -294,5 +290,5 @@ DELETE FROM tarify t
 WHERE NOT EXISTS (SELECT 1 FROM vstupenky v WHERE v.tarif_id = t.tarif_id)
   AND NOT EXISTS (SELECT 1 FROM ceny c WHERE c.tarif_id = t.tarif_id);
 
--- změny z D28–D30 vracíme, data ve schématu zůstanou beze změny
+-- vrácení změn z D28-D30
 ROLLBACK;

@@ -1,18 +1,11 @@
 -- =====================================================================
--- Zápočtový projekt: Informační systém multikina CineMax
--- Finální sloučený DDL skript pro Oracle Database 19c
---
--- Skript odpovídá scénáři (1.1), podnikovým pravidlům (SP1–SP12,
--- PP1–PP10) a integritním omezením (IO1–IO20). U každého
--- implementovaného IO je v komentáři uvedeno jeho číslo, IO, která
--- skript neimplementuje, jsou vyjmenována na konci.
--- Primární klíče se plní sekvencí jako výchozí hodnotou sloupce
--- (DEFAULT s_<tabulka>.NEXTVAL). Všechny identifikátory mají nejvýše
--- 30 znaků.
+-- Multikino CineMax - DDL skript (Oracle)
+-- Vojtěch Vondráček, ST72591, BDAS1 2026/2027
+-- U omezení je číslo IO podle 1.1.2_integritni_omezeni.md
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
--- Případné odstranění dřívější verze (odkomentujte jen při opakování)
+-- Případné odstranění dřívější verze (při opakovaném spuštění)
 -- ---------------------------------------------------------------------
 -- DROP TABLE prodeje CASCADE CONSTRAINTS;
 -- DROP TABLE zasoby CASCADE CONSTRAINTS;
@@ -37,7 +30,6 @@
 -- DROP TABLE jazykove_verze CASCADE CONSTRAINTS;
 -- DROP TABLE zanry CASCADE CONSTRAINTS;
 -- DROP TABLE distributori CASCADE CONSTRAINTS;
--- (sekvence se odstraňují příkazem DROP SEQUENCE s_nazev_tabulky)
 
 -- =====================================================================
 -- 0. Sekvence pro plnění primárních klíčů
@@ -426,7 +418,6 @@ COMMENT ON TABLE prodeje IS 'Prodeje občerstvení';
 
 -- =====================================================================
 -- 9. Indexy nad cizími klíči a často prohledávanými sloupci
---    (sloupce na začátku PK nebo UNIQUE již index mají)
 -- =====================================================================
 CREATE INDEX ix_filmy_distributor      ON filmy (distributor_id);
 CREATE INDEX ix_filmy_zanry_zanr       ON filmy_zanry (zanr_id);
@@ -452,10 +443,8 @@ CREATE INDEX ix_prodeje_cas            ON prodeje (cas);
 CREATE INDEX ix_zakaznici_prijmeni     ON zakaznici (prijmeni);
 
 -- =====================================================================
--- 10. Triggery pro integritní omezení, která nelze zapsat pomocí CHECK
---     Řádkové triggery čtou jen jiné tabulky, kontroly nad stejnou
---     tabulkou (překryvy) jsou v příkazových triggerech AFTER, aby
---     nevznikla chyba ORA-04091 (mutating table).
+-- 10. Triggery (IO, která nejdou zapsat přes CHECK)
+--     překryvy jsou v příkazových triggerech kvůli ORA-04091
 -- =====================================================================
 
 -- IO9 (druhá část): obsazení téhož sálu se nesmí časově překrývat
@@ -530,8 +519,7 @@ BEGIN
 END;
 /
 
--- IO6 (druhá část): platnosti cen pro stejný tarif, technologii a typ
--- dne se nesmí překrývat
+-- IO6: platnosti cen se nesmí překrývat
 CREATE OR REPLACE TRIGGER t_ceny_prekryv
 AFTER INSERT OR UPDATE ON ceny
 DECLARE
@@ -551,8 +539,7 @@ BEGIN
 END;
 /
 
--- IO12 (druhá část): rezervaci lze vytvořit jen před začátkem projekce
--- a platí nejdéle do jejího začátku
+-- IO12: rezervace musí vzniknout i vypršet před začátkem projekce
 CREATE OR REPLACE TRIGGER t_rezervace_kontrola
 BEFORE INSERT OR UPDATE ON rezervace
 FOR EACH ROW
@@ -583,8 +570,7 @@ BEGIN
 END;
 /
 
--- IO11 (rezervace): totéž sedadlo nelze na jednu projekci rezervovat
--- dvakrát (čte stejnou tabulku, proto příkazový trigger)
+-- IO11: sedadlo nejde na jednu projekci rezervovat dvakrát
 CREATE OR REPLACE TRIGGER t_rez_sedadla_duplicita
 AFTER INSERT OR UPDATE ON rezervace_sedadla
 DECLARE
@@ -617,8 +603,7 @@ BEGIN
     IF v_obs.sal_id <> :NEW.sal_id THEN
         RAISE_APPLICATION_ERROR(-20011, 'IO11: sedadlo není v sále projekce.');
     END IF;
-    -- IO13: vstupenku lze prodat nejpozději do konce projekce, kontrola
-    -- vstupu probíhá nejdříve hodinu před začátkem a nejpozději do konce
+    -- IO13: prodej do konce projekce, kontrola max. 1 h před začátkem
     IF :NEW.cas_prodeje > v_obs.konec THEN
         RAISE_APPLICATION_ERROR(-20013, 'IO13: vstupenku nelze prodat po skončení projekce.');
     END IF;
@@ -652,8 +637,7 @@ EXCEPTION
 END;
 /
 
--- IO18 (druhá část) a PP8: cena prodeje se doplní z ceny položky,
--- prodej sníží zásobu ve skladu (pod nulu ji nepustí CHECK IO17)
+-- IO18, PP8: dopočet ceny prodeje a odečtení ze zásoby (IO17)
 CREATE OR REPLACE TRIGGER t_prodeje_cena
 BEFORE INSERT ON prodeje
 FOR EACH ROW
@@ -680,10 +664,6 @@ END;
 -- =====================================================================
 -- 11. Integritní omezení a pravidla, která skript neimplementuje
 -- =====================================================================
--- PP4 (zrušení nevyzvednuté rezervace po vypršení platnosti) – řeší
--- plánovaná úloha v aplikaci; rezervace se nemaže, nevyzvednutí se
--- pozná podle toho, že k ní neexistuje vstupenka.
--- PP5 (sleva pro členy věrnostního programu), PP7 (věková kontrola
--- diváka u filmů s přístupností 15+ a 18+, kterou provádí uvaděč)
--- a PP9 (objednání doplnění zásob při poklesu pod minimum) jsou
--- procedurální pravidla řešená v aplikaci nebo obsluhou.
+-- PP4 (propadnutí rezervace), PP5 (tarif Člen klubu jen pro členy),
+-- PP7 (kontrola věku diváka) a PP9 (doplnění zásob) se řeší
+-- v aplikaci nebo obsluhou, v databázi nejsou.
