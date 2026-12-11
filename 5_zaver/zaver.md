@@ -1,33 +1,19 @@
 # 5 Závěr
 
 ## Použité zdroje
-- Pokyny k zápočtovému projektu KIT/BDAS1 a ukázkový projekt ProfiTaxi (Moodle UPCE).
-- Přednášky a cvičení předmětu Databázové systémy 1 (Moodle UPCE).
-- Oracle Database SQL Language Reference a PL/SQL Language Reference (docs.oracle.com).
-- Oracle SQL Developer Data Modeler User's Guide.
-- Programy a ceníky českých multikin – inspirace pro tarify, technologie a jazykové verze; seznam distributorů Unie filmových distributorů, IČO z registru ARES.
+
+Při práci jsem vycházel hlavně z pokynů k zápočtovému projektu a z ukázkového projektu ProfiTaxi na Moodlu, dále z přednášek a cvičení předmětu. Syntaxi triggerů a některých funkcí jsem dohledával v dokumentaci Oracle (SQL Language Reference, PL/SQL Language Reference) a v příručce k SQL Developer Data Modeleru. Pro číselníky jsem se inspiroval programy a ceníky českých multikin (tarify, technologie, jazykové verze), distributory jsem vzal ze seznamu Unie filmových distributorů a jejich IČO z registru ARES.
 
 ## Použité nástroje
-- **Oracle SQL Developer Data Modeler** – povinný nástroj pro konceptuální (ERD, Barkerova notace) a relační model, generování DDL a datového slovníku.
-- **Oracle SQL Developer** – nasazení skriptů do školního schématu, ladění dotazů a triggerů.
-- **Oracle Database** (školní schéma; pro průběžné testování lokálně Oracle Database Free v kontejneru Docker) – ověření, že DDL, DML i dotazy proběhnou na čistém schématu.
-- **Python** – pomocný skript `prilohy/ostatni/generuj_dml.py` pro generování konzistentních testovacích dat (desítky provázaných projekcí, rezervací a vstupenek by se ručně psaly obtížně a s chybami).
-- **Git** – verzování práce v předpřipraveném repozitáři.
-- **Claude (AI asistent)** – pomoc s návrhem struktury, psaním skriptů a dokumentace; výstupy byly kontrolovány spuštěním na databázi.
+
+Model jsem kreslil v Oracle SQL Developer Data Modeleru, protože je pro projekt povinný a umí z ERD vygenerovat relační model, DDL i datový slovník. Skripty jsem spouštěl a ladil v Oracle SQL Developeru nad školním schématem, průběžně jsem si je zkoušel i na lokální databázi Oracle Free v Dockeru, abych mohl schéma kdykoli smazat a spustit vše znovu od začátku. Testovacích dat je hodně a jsou mezi sebou provázaná (projekce, rezervace, vstupenky), proto jsem si na jejich vygenerování napsal krátký skript v Pythonu (`prilohy/ostatni/generuj_dml.py`). S návrhem a psaním skriptů mi pomáhal AI asistent Claude, výsledky jsem ověřoval spuštěním na databázi. Práci jsem verzoval v Gitu.
 
 ## Zhodnocení databáze
-**Silné stránky:**
-- Prodejní jednotkou je konkrétní sedadlo na konkrétní projekci; dvojí prodej je vyloučen omezením UNIQUE a dvojí rezervace triggerem.
-- Supertyp obsazení sálu umožňuje jedinou kontrolou hlídat kolize projekcí i pronájmů v sále.
-- Ceník je veden s historií platností, cena vstupenky se při prodeji doplní automaticky z platného ceníku a zároveň se uchovává skutečně zaplacená částka.
-- Rezervace, prodej a kontrola vstupenky jsou evidovány samostatně, takže lze měřit podíl nevyzvednutých rezervací i skutečnou návštěvnost.
-- Prodej občerstvení automaticky snižuje zásobu a databáze nedovolí prodat víc, než je na skladě.
 
-**Slabé stránky a možná rozšíření:**
-- Úplnost supertypu (obsazení bez subtypu) databáze nevynucuje, spoléhá se na transakci v aplikaci.
-- Ceny položek občerstvení nemají historii (na rozdíl od vstupného); vhodné rozšíření je ceník položek s platností.
-- Věrnostní program eviduje jen členství, nikoli body a odměny; chybí evidence zaměstnanců (pokladní, uvaděč).
-- Kontrola vstupenky je atribut vstupenky, nelze tedy evidovat opakovaný vstup (např. po přestávce).
+Za nejlepší část návrhu považuju evidenci sedadel. Vstupenka se prodává na konkrétní sedadlo na konkrétní projekci a databáze nedovolí prodat stejné místo dvakrát, ani ho dvakrát rezervovat. Dobře se osvědčil i supertyp obsazení sálu, díky kterému stačí jedna kontrola na to, aby se v sále nepřekrývaly projekce s pronájmy. Ceník má historii, takže se dá zpětně zjistit, kolik stálo vstupné v určitém období, a trigger při prodeji sám doplní cenu podle ceníku platného v den projekce. Protože rezervace, prodej a kontrola vstupenky jsou oddělené, jde spočítat, kolik rezervací si lidé nevyzvednou a kolik diváků opravdu přišlo.
+
+Návrh má i slabší místa. Databáze nehlídá, že každé obsazení sálu má svůj podtyp, to musí zajistit aplikace v jedné transakci. Ceny občerstvení nemají historii jako vstupné. Věrnostní program eviduje jen členství, chybí body a odměny, a v databázi nejsou ani zaměstnanci (pokladní, uvaděči). Kontrola vstupenky je jen sloupec u vstupenky, takže nejde zapsat opakovaný vstup, třeba po přestávce.
 
 ## Budoucí využití
-Databáze může sloužit jako jádro pokladního a rezervačního systému kina (webová rezervace, pokladna, čtečky vstupenek u sálů, barový pokladní systém) a jako zdroj pro manažerské přehledy – obsazenost sálů podle časů, nejúspěšnější filmy, výnosnost technologií, tržby z občerstvení na návštěvníka a plánování programu a zásob.
+
+Databáze by mohla být základem rezervačního a pokladního systému kina: webové rezervace, pokladna, čtečky vstupenek u sálů a pokladna na baru. Vedení by z ní mohlo brát přehledy o obsazenosti sálů, nejúspěšnějších filmech, výnosech jednotlivých technologií a tržbách z občerstvení a podle nich plánovat program a nákup zásob.
