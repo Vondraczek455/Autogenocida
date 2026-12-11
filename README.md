@@ -4,7 +4,7 @@
 |---|---|
 | **Název projektu** | Informační systém multikina (téma č. 47) |
 | **Jméno a příjmení** | _doplnit_ |
-| **Kód studenta** | ST_xxxxx_ |
+| **Kód studenta** | ST72591 |
 | **Předmět** | KIT/BDAS1 – Databázové systémy 1 |
 | **Akademický rok** | 2026/2027 |
 
