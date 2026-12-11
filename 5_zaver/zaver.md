@@ -6,7 +6,7 @@ Při práci jsem vycházel hlavně z pokynů k zápočtovému projektu a z ukáz
 
 ## Použité nástroje
 
-Model jsem kreslil v Oracle SQL Developer Data Modeleru, protože je pro projekt povinný a umí z ERD vygenerovat relační model, DDL i datový slovník. Skripty jsem spouštěl a ladil v Oracle SQL Developeru nad školním schématem, průběžně jsem si je zkoušel i na lokální databázi Oracle Free v Dockeru, abych mohl schéma kdykoli smazat a spustit vše znovu od začátku. Testovacích dat je hodně a jsou mezi sebou provázaná (projekce, rezervace, vstupenky), proto jsem si na jejich vygenerování napsal krátký skript v Pythonu (`prilohy/ostatni/generuj_dml.py`). S návrhem a psaním skriptů mi pomáhal AI asistent Claude, výsledky jsem ověřoval spuštěním na databázi. Práci jsem verzoval v Gitu.
+Model jsem kreslil v Oracle SQL Developer Data Modeleru, protože je pro projekt povinný a umí z ERD vygenerovat relační model, DDL i datový slovník. Skripty jsem spouštěl a ladil v Oracle SQL Developeru nad školním schématem, průběžně jsem si je zkoušel i na lokální databázi Oracle Free v Dockeru, abych mohl schéma kdykoli smazat a spustit vše znovu od začátku. Testovacích dat je hodně a jsou mezi sebou provázaná (projekce, rezervace, vstupenky), proto jsem si na jejich vygenerování napsal krátký skript v Pythonu (`prilohy/ostatni/generuj_dml.py`). Práci jsem verzoval v Gitu.
 
 ## Zhodnocení databáze
 
